@@ -243,7 +243,7 @@ const raceId=$("paceRace").value;
  let pace="ミドルペース";
  if(counts.逃げ>=3||(counts.逃げ>=2&&counts.先行>=5)){
   pace="ハイペース";
- }else if(counts.逃げ===0&&counts.先行<=2){
+}else if(counts.逃げ<=1&&counts.先行<=2){
   pace="スローペース";
  }
 
