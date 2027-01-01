@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#14251f">
+  <meta name="description" content="JRA中央競馬のレース情報・出走馬・予想を管理する競馬戦略アプリ">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <title>競馬予想戦略アプリ</title>
+  <style>
+    :root{color-scheme:dark;--bg:#101916;--panel:#192620;--panel2:#22332b;--line:#34483d;--text:#f1f5f2;--muted:#a9b9af;--accent:#62c58a;--danger:#ef8b82}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN",Meiryo,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+    header{padding:22px 16px 16px;background:linear-gradient(135deg,#18382a,#14251f);border-bottom:1px solid var(--line)}
+    header small{color:#b8d4c2;letter-spacing:.12em;font-weight:700}
+    h1{font-size:21px;margin:7px 0 4px} header p{font-size:12px;color:#c2d1c7;margin:0}
+    nav{display:flex;gap:7px;padding:10px 12px;overflow-x:auto;background:#14201b;position:sticky;top:0;z-index:3;border-bottom:1px solid var(--line)}
+    nav button{white-space:nowrap;border:1px solid var(--line);background:var(--panel);color:var(--muted);padding:10px 13px;border-radius:10px;font-size:13px}
+    nav button.active{background:var(--accent);color:#102017;border-color:var(--accent);font-weight:700}
+    main{max-width:850px;margin:auto;padding:16px 13px 40px}
+    .view{display:none}.view.active{display:block}
+    h2{font-size:18px;margin:5px 0 14px} h3{font-size:15px;margin:0 0 10px}
+    .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px;margin-bottom:12px}
+    .muted{color:var(--muted);font-size:12px;line-height:1.6}
+    .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .stat{background:var(--panel2);border-radius:11px;padding:13px}.stat span{display:block;color:var(--muted);font-size:11px}.stat strong{display:block;font-size:23px;margin-top:5px}
+    label{display:block;color:var(--muted);font-size:12px;margin:12px 0 5px}
+    input,select,textarea{width:100%;border:1px solid var(--line);border-radius:9px;background:#101a15;color:var(--text);padding:12px;font-size:15px;min-height:44px}
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    button.primary,.action{border:0;border-radius:10px;background:var(--accent);color:#102017;font-weight:700;padding:12px 15px;font-size:14px;min-height:44px}
+    button.secondary{border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--text);padding:10px 13px;min-height:42px}
+    button.danger{border:1px solid #75423d;background:#382421;color:#ffd4cf;border-radius:9px;padding:8px 11px}
+    .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+    .item{border:1px solid var(--line);border-radius:11px;padding:12px;margin-top:9px;background:#14201a}
+    .itemtop{display:flex;justify-content:space-between;gap:10px;align-items:start}
+    .item strong{font-size:14px}.item small{display:block;color:var(--muted);margin-top:4px;line-height:1.5}
+    .empty{padding:22px;text-align:center;color:var(--muted);font-size:13px}
+    .notice{border-left:3px solid var(--accent);padding:9px 11px;background:#1b3025;border-radius:5px;color:#d8e9dd;font-size:12px;line-height:1.6}
+    footer{text-align:center;color:var(--muted);font-size:11px;padding:10px}
+    @media(min-width:650px){main{padding-top:22px}.stats{grid-template-columns:repeat(4,1fr)}}
+  </style>
+</head>
+<body>
+<header>
+  <small>HORSE RACING STRATEGY</small>
+  <h1>競馬予想戦略アプリ</h1>
+  <p>JRA中央競馬｜期待値分析・馬券戦略・収支管理</p>
+</header>
+<nav aria-label="メインメニュー">
+  <button class="active" data-view="home">ホーム</button>
+  <button data-view="races">レース登録</button>
+  <button data-view="entries">出走馬登録</button>
+  <button data-view="backup">バックアップ</button>
+</nav>
+<main>
+  <section id="home" class="view active">
+    <h2>ホーム</h2>
+    <div class="stats">
+      <div class="stat"><span>登録レース</span><strong id="raceCount">0</strong></div>
+      <div class="stat"><span>登録出走馬</span><strong id="entryCount">0</strong></div>
+      <div class="stat"><span>1レース予算</span><strong>500円</strong></div>
+      <div class="stat"><span>月間回収率目標</span><strong>150%</strong></div>
+    </div>
+    <div class="card" style="margin-top:13px">
+      <h3>開発状況</h3>
+      <div class="notice">第1段階：基本システム。レース登録・出走馬登録・端末内保存・JSONバックアップを利用できます。</div>
+      <p class="muted">予想指数・期待値・馬券自動構築は、登録データの形式を固めた後の段階で追加します。</p>
+    </div>
+    <div class="card">
+      <h3>登録済みレース</h3>
+      <div id="homeRaceList" class="empty">レースはまだ登録されていません。</div>
+    </div>
+  </section>
+
+  <section id="races" class="view">
+    <h2>レース登録</h2>
+    <div class="card">
+      <input type="hidden" id="raceEditId">
+      <label for="raceDate">開催日</label><input id="raceDate" type="date">
+      <div class="grid2">
+        <div><label for="raceCourse">競馬場</label>
+          <select id="raceCourse"><option value="">選択してください</option><option>札幌</option><option>函館</option><option>福島</option><option>新潟</option><option>東京</option><option>中山</option><option>中京</option><option>京都</option><option>阪神</option><option>小倉</option></select>
+        </div>
+        <div><label for="raceNumber">レース番号</label><select id="raceNumber"><option value="">選択</option><option>1R</option><option>2R</option><option>3R</option><option>4R</option><option>5R</option><option>6R</option><option>7R</option><option>8R</option><option>9R</option><option>10R</option><option>11R</option><option>12R</option></select></div>
+      </div>
+      <label for="raceName">レース名（任意）</label><input id="raceName" placeholder="例：有馬記念">
+      <div class="grid2">
+        <div><label for="raceSurface">コース</label><select id="raceSurface"><option>芝</option><option>ダート</option><option>障害</option></select></div>
+        <div><label for="raceDistance">距離（m）</label><input id="raceDistance" type="number" inputmode="numeric" placeholder="例：2500"></div>
+      </div>
+      <div class="grid2">
+        <div><label for="raceCondition">馬場状態</label><select id="raceCondition"><option>未設定</option><option>良</option><option>稍重</option><option>重</option><option>不良</option></select></div>
+        <div><label for="raceWeather">天候</label><select id="raceWeather"><option>未設定</option><option>晴</option><option>曇</option><option>雨</option><option>小雨</option><option>雪</option></select></div>
+      </div>
+      <div class="actions"><button class="primary" id="saveRace">レースを保存</button><button class="secondary" id="clearRace">入力をクリア</button></div>
+    </div>
+    <div class="card"><h3>登録済みレース</h3><div id="raceList" class="empty">レースはまだ登録されていません。</div></div>
+  </section>
+
+  <section id="entries" class="view">
+    <h2>出走馬登録</h2>
+    <div class="card">
+      <input type="hidden" id="entryEditId">
+      <label for="entryRace">対象レース</label><select id="entryRace"><option value="">先にレースを登録してください</option></select>
+      <div class="grid2">
+        <div><label for="horseNumber">馬番</label><input id="horseNumber" type="number" min="1" max="18" inputmode="numeric" placeholder="例：5"></div>
+        <div><label for="horseName">馬名</label><input id="horseName" placeholder="競走馬名"></div>
+      </div>
+      <div class="grid2">
+        <div><label for="horseJockey">騎手</label><input id="horseJockey" placeholder="騎手名"></div>
+        <div><label for="horseWeight">斤量（kg）</label><input id="horseWeight" type="number" step="0.5" inputmode="decimal" placeholder="例：57"></div>
+      </div>
+      <div class="grid2">
+        <div><label for="horseGate">枠番</label><input id="horseGate" type="number" min="1" max="8" inputmode="numeric" placeholder="1～8"></div>
+        <div><label for="horseOdds">単勝オッズ（任意）</label><input id="horseOdds" type="number" step="0.1" min="0" inputmode="decimal" placeholder="例：8.5"></div>
+      </div>
+      <div class="actions"><button class="primary" id="saveEntry">出走馬を保存</button><button class="secondary" id="clearEntry">入力をクリア</button></div>
+      <p class="muted">現段階では基本情報を登録します。過去5走・脚質・調教などは次の開発段階で追加します。</p>
+    </div>
+    <div class="card"><h3>登録済み出走馬</h3><div id="entryList" class="empty">出走馬はまだ登録されていません。</div></div>
+  </section>
+
+  <section id="backup" class="view">
+    <h2>バックアップ</h2>
+    <div class="card">
+      <h3>データを書き出す</h3><p class="muted">登録したレース・出走馬をJSONファイルとして保存します。</p>
+      <button class="primary" id="exportData">JSONバックアップを作成</button>
+    </div>
+    <div class="card">
+      <h3>データを復元する</h3><p class="muted">このアプリで作成したJSONバックアップを選択してください。復元すると現在の登録データはバックアップ内容に置き換わります。</p>
+      <input type="file" id="importFile" accept=".json,application/json">
+      <div class="actions"><button class="secondary" id="importData">バックアップを復元</button></div>
+    </div>
+    <div class="notice">データは現在使用しているブラウザ内に保存されます。Safariの履歴・Webサイトデータを消去すると失われる場合があるため、定期的にバックアップしてください。</div>
+  </section>
+</main>
+<footer>HORSE RACING STRATEGY APP · 初期開発版</footer>
+<script>
+const STORAGE_KEY = "horseRacingStrategyV1";
+const $ = id => document.getElementById(id);
+let db = loadData();
+function loadData(){
+  try { const d=JSON.parse(localStorage.getItem(STORAGE_KEY)); if(d && Array.isArray(d.races) && Array.isArray(d.entries)) return d; } catch(e){}
+  return {version:1,races:[],entries:[]};
+}
+function saveData(){ localStorage.setItem(STORAGE_KEY,JSON.stringify(db)); renderAll(); }
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function showView(name){
+  document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id===name));
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.view===name));
+  if(name==="entries") renderEntries();
+}
+document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
+function raceLabel(r){return `${r.date||"日付未設定"} ${r.course||"競馬場未設定"} ${r.number||""} ${r.name||""}`.trim();}
+function renderAll(){renderRaces();renderEntries();renderHome();$("raceCount").textContent=db.races.length;$("entryCount").textContent=db.entries.length;}
+function renderHome(){
+ const el=$("homeRaceList");
+ if(!db.races.length){el.className="empty";el.textContent="レースはまだ登録されていません。";return;}
+ el.className="";
+ el.innerHTML=db.races.slice().sort((a,b)=>(a.date||"").localeCompare(b.date||"")).map(r=>`<div class="item"><strong>${esc(raceLabel(r))}</strong><small>${esc(r.surface)} ${r.distance?esc(r.distance)+"m":""}｜出走馬 ${db.entries.filter(e=>e.raceId===r.id).length}頭</small></div>`).join("");
+}
+function renderRaces(){
+ const el=$("raceList");
+ if(!db.races.length){el.className="empty";el.textContent="レースはまだ登録されていません。";}
+ else {el.className="";el.innerHTML=db.races.map(r=>`<div class="item"><div class="itemtop"><div><strong>${esc(raceLabel(r))}</strong><small>${esc(r.surface)} ${r.distance?esc(r.distance)+"m":""}｜${esc(r.condition)}｜${esc(r.weather)}</small></div><div class="actions"><button class="secondary" onclick="editRace('${r.id}')">編集</button><button class="danger" onclick="deleteRace('${r.id}')">削除</button></div></div></div>`).join("");}
+ const sel=$("entryRace"), old=sel.value;
+ sel.innerHTML=db.races.length?'<option value="">レースを選択</option>'+db.races.map(r=>`<option value="${r.id}">${esc(raceLabel(r))}</option>`).join(""):'<option value="">先にレースを登録してください</option>';
+ if(db.races.some(r=>r.id===old))sel.value=old;
+}
+function clearRace(){["raceEditId","raceDate","raceName","raceDistance"].forEach(id=>$(id).value="");$("raceCourse").value="";$("raceNumber").value="";$("raceSurface").value="芝";$("raceCondition").value="未設定";$("raceWeather").value="未設定";}
+$("clearRace").addEventListener("click",clearRace);
+$("saveRace").addEventListener("click",()=>{
+ const date=$("raceDate").value,course=$("raceCourse").value,number=$("raceNumber").value;
+ if(!date||!course||!number){alert("開催日・競馬場・レース番号を入力してください。");return;}
+ const id=$("raceEditId").value||uid();
+ const obj={id,date,course,number,name:$("raceName").value.trim(),surface:$("raceSurface").value,distance:$("raceDistance").value,condition:$("raceCondition").value,weather:$("raceWeather").value};
+ const idx=db.races.findIndex(r=>r.id===id);if(idx>=0)db.races[idx]=obj;else db.races.push(obj);
+ saveData();clearRace();alert("レースを保存しました。");
+});
+window.editRace=id=>{const r=db.races.find(x=>x.id===id);if(!r)return;$("raceEditId").value=r.id;$("raceDate").value=r.date;$("raceCourse").value=r.course;$("raceNumber").value=r.number;$("raceName").value=r.name;$("raceSurface").value=r.surface;$("raceDistance").value=r.distance;$("raceCondition").value=r.condition;$("raceWeather").value=r.weather;showView("races");window.scrollTo(0,0);};
+window.deleteRace=id=>{if(!confirm("このレースと登録済み出走馬を削除しますか？"))return;db.races=db.races.filter(r=>r.id!==id);db.entries=db.entries.filter(e=>e.raceId!==id);saveData();};
+function clearEntry(){["entryEditId","horseNumber","horseName","horseJockey","horseWeight","horseGate","horseOdds"].forEach(id=>$(id).value="");}
+$("clearEntry").addEventListener("click",clearEntry);
+$("saveEntry").addEventListener("click",()=>{
+ const raceId=$("entryRace").value,num=$("horseNumber").value,name=$("horseName").value.trim();
+ if(!raceId||!num||!name){alert("対象レース・馬番・馬名を入力してください。");return;}
+ const id=$("entryEditId").value||uid();
+ const obj={id,raceId,number:Number(num),name,jockey:$("horseJockey").value.trim(),weight:$("horseWeight").value,gate:$("horseGate").value,odds:$("horseOdds").value};
+ const idx=db.entries.findIndex(e=>e.id===id);if(idx>=0)db.entries[idx]=obj;else db.entries.push(obj);
+ saveData();clearEntry();alert("出走馬を保存しました。");
+});
+function renderEntries(){
+ const el=$("entryList");
+ if(!db.entries.length){el.className="empty";el.textContent="出走馬はまだ登録されていません。";return;}
+ el.className="";
+ el.innerHTML=db.entries.slice().sort((a,b)=>a.number-b.number).map(e=>{const r=db.races.find(x=>x.id===e.raceId);return `<div class="item"><div class="itemtop"><div><strong>${esc(e.number)}番 ${esc(e.name)}</strong><small>${esc(r?raceLabel(r):"レース未登録")}<br>騎手：${esc(e.jockey||"未入力")}｜斤量：${esc(e.weight||"未入力")}kg｜枠：${esc(e.gate||"未入力")}｜単勝：${esc(e.odds||"未入力")}</small></div><div class="actions"><button class="secondary" onclick="editEntry('${e.id}')">編集</button><button class="danger" onclick="deleteEntry('${e.id}')">削除</button></div></div></div>`;}).join("");
+}
+window.editEntry=id=>{const e=db.entries.find(x=>x.id===id);if(!e)return;$("entryEditId").value=e.id;$("entryRace").value=e.raceId;$("horseNumber").value=e.number;$("horseName").value=e.name;$("horseJockey").value=e.jockey;$("horseWeight").value=e.weight;$("horseGate").value=e.gate;$("horseOdds").value=e.odds;showView("entries");window.scrollTo(0,0);};
+window.deleteEntry=id=>{if(!confirm("この出走馬を削除しますか？"))return;db.entries=db.entries.filter(e=>e.id!==id);saveData();};
+$("exportData").addEventListener("click",()=>{
+ const blob=new Blob([JSON.stringify({app:"horse-racing-strategy-app",exportedAt:new Date().toISOString(),data:db},null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="horse-racing-backup-"+new Date().toISOString().slice(0,10)+".json";a.click();URL.revokeObjectURL(url);
+});
+$("importData").addEventListener("click",()=>{
+ const f=$("importFile").files[0];if(!f){alert("JSONファイルを選択してください。");return;}
+ const reader=new FileReader();reader.onload=()=>{try{const p=JSON.parse(reader.result),d=p.data||p;if(!d||!Array.isArray(d.races)||!Array.isArray(d.entries))throw new Error("データ形式が違います");if(!confirm("現在のデータを置き換えて復元しますか？"))return;db={version:1,races:d.races,entries:d.entries};saveData();alert("バックアップを復元しました。");}catch(e){alert("復元できませんでした："+e.message);}};reader.readAsText(f);
+});
+if("serviceWorker" in navigator && location.protocol!=="file:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}
+renderAll();
+</script>
+</body>
+</html>

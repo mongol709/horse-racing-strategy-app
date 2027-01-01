@@ -1,0 +1,12 @@
+{
+  "name": "競馬予想戦略アプリ",
+  "short_name": "競馬戦略",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#101916",
+  "theme_color": "#14251f",
+  "description": "JRA中央競馬のレース情報・出走馬・予想を管理するアプリ",
+  "icons": []
+}
