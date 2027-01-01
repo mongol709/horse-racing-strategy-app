@@ -111,6 +111,10 @@
         <div><label for="horseWeight">斤量（kg）</label><input id="horseWeight" type="number" step="0.5" inputmode="decimal" placeholder="例：57"></div>
       </div>
             <label for="horseStyle">脚質</label>
+     <label for="paceRace">ペース予測の対象レース</label>
+<select id="paceRace">
+  <option value="">レースを選択してください</option>
+</select>
       <select id="horseStyle">
         <option value="">未設定</option>
         <option value="逃げ">逃げ</option>
@@ -126,6 +130,13 @@
       <p class="muted">現段階では基本情報を登録します。過去5走・脚質・調教などは次の開発段階で追加します。</p>
     </div>
     <div class="card"><h3>登録済み出走馬</h3><div id="entryList" class="empty">出走馬はまだ登録されていません。</div></div>
+
+    <div class="card">
+      <h3>レース展開・ペース予測</h3>
+      <p class="muted">対象レースの出走馬の脚質から、想定ペースを分析します。</p>
+      <button class="primary" id="predictPace">ペースを予測する</button>
+      <div id="pacePrediction" class="empty" style="margin-top:12px;">まだ予測されていません。</div>
+    </div>
   </section>
 
   <section id="backup" class="view">
@@ -175,6 +186,12 @@ function renderRaces(){
  const sel=$("entryRace"), old=sel.value;
  sel.innerHTML=db.races.length?'<option value="">レースを選択</option>'+db.races.map(r=>`<option value="${r.id}">${esc(raceLabel(r))}</option>`).join(""):'<option value="">先にレースを登録してください</option>';
  if(db.races.some(r=>r.id===old))sel.value=old;
+
+ const paceSel=$("paceRace"), paceOld=paceSel.value;
+ paceSel.innerHTML=db.races.length
+  ?'<option value="">レースを選択してください</option>'+db.races.map(r=>`<option value="${r.id}">${esc(raceLabel(r))}</option>`).join("")
+  :'<option value="">先にレースを登録してください</option>';
+ if(db.races.some(r=>r.id===paceOld))paceSel.value=paceOld;
 }
 function clearRace(){["raceEditId","raceDate","raceName","raceDistance"].forEach(id=>$(id).value="");$("raceCourse").value="";$("raceNumber").value="";$("raceSurface").value="芝";$("raceCondition").value="未設定";$("raceWeather").value="未設定";}
 $("clearRace").addEventListener("click",clearRace);
@@ -204,6 +221,47 @@ function renderEntries(){
  el.className="";
  el.innerHTML=db.entries.slice().sort((a,b)=>a.number-b.number).map(e=>{const r=db.races.find(x=>x.id===e.raceId);return `<div class="item"><div class="itemtop"><div><strong>${esc(e.number)}番 ${esc(e.name)}</strong><small>${esc(r?raceLabel(r):"レース未登録")}<br>騎手：${esc(e.jockey||"未入力")}｜脚質：${esc(e.style||"未設定")}｜斤量：${esc(e.weight||"未入力")}kg｜枠：${esc(e.gate||"未入力")}｜単勝：${esc(e.odds||"未入力")}</small></div><div class="actions"><button class="secondary" onclick="editEntry('${e.id}')">編集</button><button class="danger" onclick="deleteEntry('${e.id}')">削除</button></div></div></div>`;}).join("");
 }
+  $("predictPace").addEventListener("click",()=>{
+const raceId=$("paceRace").value;
+ if(!raceId){
+  alert("対象レースを選択してください。");
+  return;
+ }
+
+ const entries=db.entries.filter(e=>e.raceId===raceId);
+ if(!entries.length){
+  alert("対象レースの出走馬を登録してください。");
+  return;
+ }
+
+ const counts={逃げ:0,先行:0,差し:0,追込:0,未設定:0};
+ entries.forEach(e=>{
+  if(counts[e.style]!==undefined)counts[e.style]++;
+  else counts.未設定++;
+ });
+
+ let pace="ミドルペース";
+ if(counts.逃げ>=3||(counts.逃げ>=2&&counts.先行>=5)){
+  pace="ハイペース";
+ }else if(counts.逃げ===0&&counts.先行<=2){
+  pace="スローペース";
+ }
+
+ let advantage="差し・追込";
+ if(pace==="ハイペース")advantage="差し・追込";
+ else if(pace==="スローペース")advantage="逃げ・先行";
+ else advantage="先行・差し";
+
+ $("pacePrediction").className="";
+ $("pacePrediction").innerHTML=
+  `<strong>想定ペース：${pace}</strong><br>
+  逃げ：${counts.逃げ}頭<br>
+  先行：${counts.先行}頭<br>
+  差し：${counts.差し}頭<br>
+  追込：${counts.追込}頭<br>
+  未設定：${counts.未設定}頭<br>
+  <br>展開上有利になりそうな脚質：${advantage}`;
+});
 window.editEntry=id=>{const e=db.entries.find(x=>x.id===id);if(!e)return;$("entryEditId").value=e.id;$("entryRace").value=e.raceId;$("horseNumber").value=e.number;$("horseName").value=e.name;$("horseJockey").value=e.jockey;$("horseWeight").value=e.weight;$("horseStyle").value=e.style||"";$("horseGate").value=e.gate;$("horseOdds").value=e.odds;showView("entries");window.scrollTo(0,0);};window.deleteEntry=id=>{if(!confirm("この出走馬を削除しますか？"))return;db.entries=db.entries.filter(e=>e.id!==id);saveData();};
 $("exportData").addEventListener("click",()=>{
  const blob=new Blob([JSON.stringify({app:"horse-racing-strategy-app",exportedAt:new Date().toISOString(),data:db},null,2)],{type:"application/json"});
