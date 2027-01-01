@@ -50,6 +50,7 @@
   <button class="active" data-view="home">ホーム</button>
   <button data-view="races">レース登録</button>
   <button data-view="entries">出走馬登録</button>
+  <button data-view="results">過去成績</button>
   <button data-view="backup">バックアップ</button>
 </nav>
 <main>
@@ -139,6 +140,97 @@
     </div>
   </section>
 
+  
+  <section id="results" class="view">
+    <h2>競走馬の過去成績</h2>
+    <div class="card">
+      <input type="hidden" id="resultEditId">
+
+      <label for="resultHorse">馬名</label>
+      <input id="resultHorse" placeholder="競走馬名">
+
+      <div class="grid2">
+        <div>
+          <label for="resultDate">レース日</label>
+          <input id="resultDate" type="date">
+        </div>
+        <div>
+          <label for="resultCourse">競馬場</label>
+          <select id="resultCourse">
+            <option value="">選択してください</option>
+            <option>札幌</option><option>函館</option>
+            <option>福島</option><option>新潟</option>
+            <option>東京</option><option>中山</option>
+            <option>中京</option><option>京都</option>
+            <option>阪神</option><option>小倉</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div>
+          <label for="resultSurface">馬場</label>
+          <select id="resultSurface">
+            <option value="芝">芝</option>
+            <option value="ダート">ダート</option>
+          </select>
+        </div>
+        <div>
+          <label for="resultDistance">距離（m）</label>
+          <input id="resultDistance" type="number" placeholder="例：1600">
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div>
+          <label for="resultCondition">馬場状態</label>
+          <select id="resultCondition">
+            <option value="良">良</option>
+            <option value="稍重">稍重</option>
+            <option value="重">重</option>
+            <option value="不良">不良</option>
+          </select>
+        </div>
+        <div>
+          <label for="resultRank">着順</label>
+          <input id="resultRank" type="number" min="1" placeholder="例：3">
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div>
+          <label for="resultTime">走破タイム</label>
+          <input id="resultTime" placeholder="例：1:33.5">
+        </div>
+        <div>
+          <label for="resultLast3F">上がり3ハロン</label>
+          <input id="resultLast3F" type="number" step="0.1" placeholder="例：34.2">
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div>
+          <label for="resultPassing">通過順位</label>
+          <input id="resultPassing" placeholder="例：5-5-4">
+        </div>
+        <div>
+          <label for="resultWeight">斤量（kg）</label>
+          <input id="resultWeight" type="number" step="0.5" placeholder="例：57">
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="primary" id="saveResult">過去成績を保存</button>
+        <button class="secondary" id="clearResult">入力をクリア</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>登録済み過去成績</h3>
+      <div id="resultList" class="empty">過去成績はまだ登録されていません。</div>
+    </div>
+  </section>
+
   <section id="backup" class="view">
     <h2>バックアップ</h2>
     <div class="card">
@@ -159,8 +251,14 @@ const STORAGE_KEY = "horseRacingStrategyV1";
 const $ = id => document.getElementById(id);
 let db = loadData();
 function loadData(){
-  try { const d=JSON.parse(localStorage.getItem(STORAGE_KEY)); if(d && Array.isArray(d.races) && Array.isArray(d.entries)) return d; } catch(e){}
-  return {version:1,races:[],entries:[]};
+  try {
+    const d=JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if(d && Array.isArray(d.races) && Array.isArray(d.entries)){
+      if(!Array.isArray(d.horseResults))d.horseResults=[];
+      return d;
+    }
+  } catch(e){}
+  return {version:1,races:[],entries:[],horseResults:[]};
 }
 function saveData(){ localStorage.setItem(STORAGE_KEY,JSON.stringify(db)); renderAll(); }
 function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
@@ -172,7 +270,7 @@ function showView(name){
 }
 document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
 function raceLabel(r){return `${r.date||"日付未設定"} ${r.course||"競馬場未設定"} ${r.number||""} ${r.name||""}`.trim();}
-function renderAll(){renderRaces();renderEntries();renderHome();$("raceCount").textContent=db.races.length;$("entryCount").textContent=db.entries.length;}
+function renderAll(){renderRaces();renderEntries();renderResults();renderHome();$("raceCount").textContent=db.races.length;$("entryCount").textContent=db.entries.length;}
 function renderHome(){
  const el=$("homeRaceList");
  if(!db.races.length){el.className="empty";el.textContent="レースはまだ登録されていません。";return;}
@@ -215,12 +313,118 @@ $("saveEntry").addEventListener("click",()=>{
  const idx=db.entries.findIndex(e=>e.id===id);if(idx>=0)db.entries[idx]=obj;else db.entries.push(obj);
  saveData();clearEntry();alert("出走馬を保存しました。");
 });
+
+function clearResult(){
+ ["resultEditId","resultHorse","resultDate","resultDistance","resultRank","resultTime","resultLast3F","resultPassing","resultWeight"].forEach(id=>$(id).value="");
+ $("resultCourse").value="";
+ $("resultSurface").value="芝";
+ $("resultCondition").value="良";
+}
+
+$("clearResult").addEventListener("click",clearResult);
+
+$("saveResult").addEventListener("click",()=>{
+ const horse=$("resultHorse").value.trim();
+ const date=$("resultDate").value;
+ const rank=$("resultRank").value;
+
+ if(!horse||!date||!rank){
+  alert("馬名・レース日・着順を入力してください。");
+  return;
+ }
+
+ const id=$("resultEditId").value||uid();
+
+ const obj={
+  id,
+  horse,
+  date,
+  course:$("resultCourse").value,
+  surface:$("resultSurface").value,
+  distance:$("resultDistance").value,
+  condition:$("resultCondition").value,
+  rank:Number(rank),
+  time:$("resultTime").value.trim(),
+  last3F:$("resultLast3F").value,
+  passing:$("resultPassing").value.trim(),
+  weight:$("resultWeight").value
+ };
+
+ const idx=db.horseResults.findIndex(r=>r.id===id);
+ if(idx>=0)db.horseResults[idx]=obj;
+ else db.horseResults.push(obj);
+
+ saveData();
+ clearResult();
+ alert("過去成績を保存しました。");
+});
+
 function renderEntries(){
  const el=$("entryList");
  if(!db.entries.length){el.className="empty";el.textContent="出走馬はまだ登録されていません。";return;}
  el.className="";
  el.innerHTML=db.entries.slice().sort((a,b)=>a.number-b.number).map(e=>{const r=db.races.find(x=>x.id===e.raceId);return `<div class="item"><div class="itemtop"><div><strong>${esc(e.number)}番 ${esc(e.name)}</strong><small>${esc(r?raceLabel(r):"レース未登録")}<br>騎手：${esc(e.jockey||"未入力")}｜脚質：${esc(e.style||"未設定")}｜斤量：${esc(e.weight||"未入力")}kg｜枠：${esc(e.gate||"未入力")}｜単勝：${esc(e.odds||"未入力")}</small></div><div class="actions"><button class="secondary" onclick="editEntry('${e.id}')">編集</button><button class="danger" onclick="deleteEntry('${e.id}')">削除</button></div></div></div>`;}).join("");
 }
+  function renderResults(){
+ const el=$("resultList");
+
+ if(!db.horseResults.length){
+  el.className="empty";
+  el.textContent="過去成績はまだ登録されていません。";
+  return;
+ }
+
+ el.className="";
+ el.innerHTML=db.horseResults
+  .slice()
+  .sort((a,b)=>b.date.localeCompare(a.date))
+  .map(r=>`
+   <div class="item">
+    <div class="itemtop">
+     <div>
+      <strong>${esc(r.horse)}｜${esc(r.rank)}着</strong>
+      <small>
+       ${esc(r.date)}｜${esc(r.course)}<br>
+       ${esc(r.surface)} ${esc(r.distance)}m｜馬場：${esc(r.condition)}<br>
+       タイム：${esc(r.time||"未入力")}｜上がり3F：${esc(r.last3F||"未入力")}<br>
+       通過順位：${esc(r.passing||"未入力")}｜斤量：${esc(r.weight||"未入力")}kg
+      </small>
+     </div>
+     <div class="actions">
+      <button class="secondary" onclick="editResult('${r.id}')">編集</button>
+      <button class="danger" onclick="deleteResult('${r.id}')">削除</button>
+     </div>
+    </div>
+   </div>
+  `).join("");
+}
+
+window.editResult=id=>{
+ const r=db.horseResults.find(x=>x.id===id);
+ if(!r)return;
+
+ $("resultEditId").value=r.id;
+ $("resultHorse").value=r.horse;
+ $("resultDate").value=r.date;
+ $("resultCourse").value=r.course;
+ $("resultSurface").value=r.surface;
+ $("resultDistance").value=r.distance;
+ $("resultCondition").value=r.condition;
+ $("resultRank").value=r.rank;
+ $("resultTime").value=r.time;
+ $("resultLast3F").value=r.last3F;
+ $("resultPassing").value=r.passing;
+ $("resultWeight").value=r.weight;
+
+ showView("results");
+ window.scrollTo(0,0);
+};
+
+window.deleteResult=id=>{
+ if(!confirm("この過去成績を削除しますか？"))return;
+ db.horseResults=db.horseResults.filter(r=>r.id!==id);
+ saveData();
+};
   $("predictPace").addEventListener("click",()=>{
 const raceId=$("paceRace").value;
  if(!raceId){
@@ -269,7 +473,7 @@ $("exportData").addEventListener("click",()=>{
 });
 $("importData").addEventListener("click",()=>{
  const f=$("importFile").files[0];if(!f){alert("JSONファイルを選択してください。");return;}
- const reader=new FileReader();reader.onload=()=>{try{const p=JSON.parse(reader.result),d=p.data||p;if(!d||!Array.isArray(d.races)||!Array.isArray(d.entries))throw new Error("データ形式が違います");if(!confirm("現在のデータを置き換えて復元しますか？"))return;db={version:1,races:d.races,entries:d.entries};saveData();alert("バックアップを復元しました。");}catch(e){alert("復元できませんでした："+e.message);}};reader.readAsText(f);
+ const reader=new FileReader();reader.onload=()=>{try{const p=JSON.parse(reader.result),d=p.data||p;if(!d||!Array.isArray(d.races)||!Array.isArray(d.entries))throw new Error("データ形式が違います");if(!confirm("現在のデータを置き換えて復元しますか？"))return;db={version:1,races:d.races,entries:d.entries,horseResults:Array.isArray(d.horseResults)?d.horseResults:[]};saveData();alert("バックアップを復元しました。");}catch(e){alert("復元できませんでした："+e.message);}};reader.readAsText(f);
 });
 if("serviceWorker" in navigator && location.protocol!=="file:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}
 renderAll();
